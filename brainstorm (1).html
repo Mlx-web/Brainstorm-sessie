@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Onze aios en LLM's</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap');
+
+  :root {
+    --bg: #deeef8;
+    --bg2: #c8dff0;
+    --surface: #ffffff;
+    --surface2: #f0f7fc;
+    --border: #b8d4e8;
+    --accent: #1a6fa8;
+    --accent2: #2588c8;
+    --text: #0f2d42;
+    --muted: #5a7e96;
+    --success: #16a34a;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  .nav {
+    background: var(--accent);
+    display: flex;
+    justify-content: center;
+  }
+  .nav button {
+    background: transparent;
+    border: none;
+    color: rgba(255,255,255,0.65);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.75rem 1.5rem;
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    transition: color 0.2s;
+  }
+  .nav button.active { color: #fff; border-bottom: 3px solid rgba(255,255,255,0.8); }
+
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* ── INVULLEN ── */
+  #view-form { padding: 2rem 1rem 4rem; }
+
+  .page-header {
+    max-width: 600px;
+    margin: 0 auto 2rem;
+    text-align: center;
+  }
+  .page-header .eyebrow {
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent2);
+    margin-bottom: 0.5rem;
+  }
+  .page-header h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(1.6rem, 5vw, 2.5rem);
+    line-height: 1.2;
+    color: var(--text);
+  }
+  .page-header h1 em { color: var(--accent); font-style: italic; }
+
+  .form-card {
+    max-width: 600px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+
+  .group-row {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 0.9rem 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    box-shadow: 0 1px 4px rgba(26,111,168,0.07);
+  }
+  .group-label {
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .group-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    border-bottom: 1.5px solid var(--border);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text);
+    padding: 0.15rem 0.3rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .group-input:focus { border-color: var(--accent); }
+  .group-input::placeholder { color: #aac3d4; font-weight: 400; }
+
+  .question-block {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 1px 4px rgba(26,111,168,0.07);
+    transition: box-shadow 0.2s, border-color 0.2s;
+  }
+  .question-block:focus-within {
+    box-shadow: 0 0 0 3px rgba(26,111,168,0.15);
+    border-color: var(--accent2);
+  }
+  .q-header {
+    padding: 1rem 1.25rem 0.75rem;
+    display: flex;
+    gap: 0.9rem;
+    align-items: flex-start;
+    background: var(--surface2);
+    border-bottom: 1.5px solid var(--border);
+  }
+  .q-num {
+    min-width: 1.6rem;
+    height: 1.6rem;
+    background: var(--accent);
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 700;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .q-text {
+    font-size: 0.95rem;
+    line-height: 1.45;
+    color: var(--text);
+  }
+  .q-text strong { font-weight: 600; color: var(--accent); }
+
+  .question-block textarea {
+    display: block;
+    width: 100%;
+    background: transparent;
+    border: none;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.92rem;
+    line-height: 1.6;
+    color: var(--text);
+    padding: 0.9rem 1.25rem;
+    resize: vertical;
+    min-height: 90px;
+    outline: none;
+  }
+  .question-block textarea::placeholder { color: #aac3d4; }
+
+  .submit-row {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 1rem;
+  }
+  .saved-notice {
+    font-size: 0.82rem;
+    color: var(--success);
+    font-weight: 500;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .saved-notice.show { opacity: 1; }
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 600;
+    padding: 0.75rem 2rem;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .btn-primary:hover { background: var(--accent2); }
+
+  /* ── PRESENTATIE ── */
+  #view-present { padding: 2rem 1.5rem 4rem; }
+
+  .present-header {
+    max-width: 1100px;
+    margin: 0 auto 2rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+  .present-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(1.3rem, 3vw, 2rem);
+    color: var(--text);
+  }
+  .present-title em { color: var(--accent); }
+  .btn-ghost {
+    background: transparent;
+    border: 1.5px solid var(--accent);
+    color: var(--accent);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 0.5rem 1.1rem;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+  }
+  .btn-ghost:hover { background: var(--accent); color: #fff; }
+  .btn-danger {
+    border-color: #dc2626;
+    color: #dc2626;
+  }
+  .btn-danger:hover { background: #dc2626; color: #fff; }
+
+  .present-grid {
+    max-width: 1100px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 1.25rem;
+  }
+  .present-card {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(26,111,168,0.08);
+    animation: fadeUp 0.3s ease both;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .card-top {
+    background: var(--accent);
+    padding: 0.75rem 1rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .card-group { font-weight: 700; font-size: 0.95rem; color: #fff; }
+  .card-time  { font-size: 0.7rem; color: rgba(255,255,255,0.6); }
+  .card-body  { padding: 1rem 1rem 0.75rem; }
+  .card-q {
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent2);
+    margin-top: 0.75rem;
+    margin-bottom: 0.2rem;
+  }
+  .card-q:first-child { margin-top: 0; }
+  .card-a {
+    font-size: 0.88rem;
+    line-height: 1.55;
+    color: var(--text);
+    white-space: pre-wrap;
+  }
+  .empty-state {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 3rem;
+    color: var(--muted);
+    font-style: italic;
+  }
+
+  @media (max-width: 480px) {
+    .nav button { padding: 0.65rem 0.9rem; font-size: 0.72rem; }
+    #view-form { padding: 1.25rem 0.75rem 3rem; }
+    .q-header { padding: 0.75rem 1rem 0.6rem; }
+    .question-block textarea { padding: 0.75rem 1rem; min-height: 80px; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <button class="active" onclick="switchView('form')">Invullen</button>
+  <button onclick="switchView('present')">Presentatie</button>
+</nav>
+
+<div id="view-form" class="view active">
+  <div class="page-header">
+    <div class="eyebrow">Brainstorm</div>
+    <h1>Onze aios en <em>LLM's</em></h1>
+  </div>
+  <div class="form-card">
+    <div class="group-row">
+      <span class="group-label">Groepsnaam</span>
+      <input class="group-input" id="groupName" type="text" placeholder="Bijv. Groep A" autocomplete="off">
+    </div>
+    <div class="question-block">
+      <div class="q-header"><div class="q-num">1</div><div class="q-text">Hoe gebruiken aios LLM's in de <strong>praktijk</strong>?</div></div>
+      <textarea id="q1" placeholder="Schrijf hier jullie antwoord..."></textarea>
+    </div>
+    <div class="question-block">
+      <div class="q-header"><div class="q-num">2</div><div class="q-text">Hoe beïnvloedt dit de (ontwikkeling van) <strong>onze aios</strong>?</div></div>
+      <textarea id="q2" placeholder="Schrijf hier jullie antwoord..."></textarea>
+    </div>
+    <div class="question-block">
+      <div class="q-header"><div class="q-num">3</div><div class="q-text">Welk antwoord moet ons <strong>onderwijs</strong> daarop geven?</div></div>
+      <textarea id="q3" placeholder="Schrijf hier jullie antwoord..."></textarea>
+    </div>
+    <div class="submit-row">
+      <span class="saved-notice" id="savedNotice">✓ Antwoord opgeslagen</span>
+      <button class="btn-primary" onclick="saveResponse()">Opslaan</button>
+    </div>
+  </div>
+</div>
+
+<div id="view-present" class="view">
+  <div class="present-header">
+    <div class="present-title">Onze aios en <em>LLM's</em></div>
+    <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
+      <button class="btn-ghost" onclick="renderPresent()">↻ Vernieuwen</button>
+      <button class="btn-ghost btn-danger" onclick="clearAll()">Alles wissen</button>
+    </div>
+  </div>
+  <div class="present-grid" id="presentGrid"></div>
+</div>
+
+<script>
+  const KEY = 'brainstorm_aios_llm_v2';
+  const QS  = [
+    'Hoe gebruiken aios LLM\'s in de praktijk?',
+    'Hoe beïnvloedt dit de (ontwikkeling van) onze aios?',
+    'Welk antwoord moet ons onderwijs daarop geven?'
+  ];
+
+  async function load() {
+    try { const r = await window.storage.get(KEY, true); return r ? JSON.parse(r.value) : []; }
+    catch { return []; }
+  }
+  async function save(data) {
+    try { await window.storage.set(KEY, JSON.stringify(data), true); } catch(e) { console.error(e); }
+  }
+
+  function switchView(v) {
+    document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.nav button').forEach(el => el.classList.remove('active'));
+    document.getElementById('view-' + v).classList.add('active');
+    document.querySelectorAll('.nav button')[v === 'form' ? 0 : 1].classList.add('active');
+    if (v === 'present') renderPresent();
+  }
+
+  async function saveResponse() {
+    const group = document.getElementById('groupName').value.trim();
+    const a = [1,2,3].map(i => document.getElementById('q'+i).value.trim());
+    if (!group) { alert('Vul eerst een groepsnaam in.'); return; }
+    if (a.every(x => !x)) { alert('Vul minimaal één antwoord in.'); return; }
+
+    const entries = await load();
+    entries.push({ group, answers: a, time: new Date().toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'}) });
+    await save(entries);
+
+    document.getElementById('groupName').value = '';
+    [1,2,3].forEach(i => document.getElementById('q'+i).value = '');
+
+    const n = document.getElementById('savedNotice');
+    n.classList.add('show');
+    setTimeout(() => n.classList.remove('show'), 2500);
+  }
+
+  async function renderPresent() {
+    const entries = await load();
+    const grid = document.getElementById('presentGrid');
+    if (!entries.length) {
+      grid.innerHTML = '<div class="empty-state">Nog geen antwoorden ingediend.</div>';
+      return;
+    }
+    grid.innerHTML = entries.map((e, i) => `
+      <div class="present-card" style="animation-delay:${i*0.05}s">
+        <div class="card-top">
+          <span class="card-group">${esc(e.group)}</span>
+          <span class="card-time">${e.time||''}</span>
+        </div>
+        <div class="card-body">
+          ${QS.map((q,qi) => e.answers[qi] ? `<div class="card-q">Vraag ${qi+1}</div><div class="card-a">${esc(e.answers[qi])}</div>` : '').join('')}
+        </div>
+      </div>`).join('');
+  }
+
+  async function clearAll() {
+    if (!confirm('Alle antwoorden wissen?')) return;
+    try { await window.storage.delete(KEY, true); } catch {}
+    renderPresent();
+  }
+
+  function esc(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+</script>
+</body>
+</html>
